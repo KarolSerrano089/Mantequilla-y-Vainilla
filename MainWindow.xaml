@@ -8,17 +8,18 @@
         Title="Mantequilla y Vainilla - Gestión de tienda"
         Height="850" Width="1450" MinHeight="720" MinWidth="1150">
     <Grid>
-        <!-- Cabecera de la tienda -->
-        <Image Source="/Resources/logo.png" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-11,-10,0,0" Height="120" Width="120"/>
-        <DockPanel>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="MANTEQUILLA Y VAINILLA" FontSize="27"
-                               FontWeight="Bold"/>
-                <TextBlock Text="Repostería y dulces artesanales"
-                               FontSize="15"/>
-            </StackPanel>
-            <TextBlock DockPanel.Dock="Right" Text="Desde nuestro obrador, hecho con amor."
-                           FontStyle="Italic" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-        </DockPanel>
+        <Grid Margin="0,0,0,669">
+            <!-- Cabecera de la tienda -->
+            <Image Source="/Resources/image/logo.png" HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <TextBlock Text="MANTEQUILLA Y VAINILLA" FontFamily="/Resources/fonts/#Playpen Sans" FontSize="40" FontWeight="Bold" Margin="170,43,704,69"  />
+            <TextBlock Text="Repostería y dulces artesanales" FontFamily="/Resources/fonts/#Playpen Sans" FontSize="25
+                       " Margin="170,91,836,40"/>
+            <Image Source="/Resources/image/1.png" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,0,0" Height="166" Width="166"/>
+            <Image Source="/Resources/image/2.png" HorizontalAlignment="Right" VerticalAlignment="Top" Height="166" Width="166" Margin="0,0,99,0"/>
+            <Image Source="/Resources/image/3.png" HorizontalAlignment="Right" VerticalAlignment="Top" Height="165" Width="166" Margin="0,1,236,0"/>
+        </Grid>
+        <DataGridRow Margin="0,170,0,0">
+            
+        </DataGridRow>
     </Grid>
 </Window>
