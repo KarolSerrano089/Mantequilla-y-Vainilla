@@ -5,8 +5,20 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Proyecto_Final_UD2_KarolSerranoMartín"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="Mantequilla y Vainilla - Gestión de tienda"
+        Height="850" Width="1450" MinHeight="720" MinWidth="1150">
     <Grid>
-
+        <!-- Cabecera de la tienda -->
+        <Image Source="/Resources/logo.png" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-11,-10,0,0" Height="120" Width="120"/>
+        <DockPanel>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="MANTEQUILLA Y VAINILLA" FontSize="27"
+                               FontWeight="Bold"/>
+                <TextBlock Text="Repostería y dulces artesanales"
+                               FontSize="15"/>
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Right" Text="Desde nuestro obrador, hecho con amor."
+                           FontStyle="Italic" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+        </DockPanel>
     </Grid>
 </Window>
