@@ -43,7 +43,6 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="290"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="390"/>
             </Grid.ColumnDefinitions>
 
             <!-- CATEGORÍAS -->
@@ -51,7 +50,6 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="3,2,3,10">
-                            <!-- IMAGEN CATEGORÍAS -->
                             <Image Source="/Resources/image/icono-categoria.png" Width="25" Height="25" Stretch="Uniform" Margin="0,0,7,0"/>
                             <TextBlock Text="CATEGORÍAS" FontSize="18" FontWeight="Bold" Foreground="{StaticResource CinnamonBrush}"/>
                         </StackPanel>
@@ -61,7 +59,7 @@
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <Button Click="btnNuevaCategoria_Click">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Image Source="/Resources/image/icono-producto.png" Width="18" Height="18" Margin="0,0,6,0"/>
+                                <Image Source="/Resources/image/icono-añadir.png" Width="18" Height="18" Margin="0,0,6,0"/>
                                 <TextBlock Text="Nueva categoría"/>
                             </StackPanel>
                         </Button>
@@ -81,23 +79,25 @@
                         </UniformGrid>
                     </StackPanel>
 
-                    <ListBox x:Name="lstCategorias" Margin="3,8,3,3" DisplayMemberPath="Name" SelectionChanged="lstCategorias_SelectionChanged" BorderBrush="#D8C2AF" Background="White"/>
+                    <ListBox x:Name="lstCategorias" Margin="3,8,3,3" DisplayMemberPath="Name" SelectedValuePath="Id"
+                             SelectionChanged="lstCategorias_SelectionChanged" BorderBrush="#D8C2AF" Background="White"/>
                 </DockPanel>
             </Border>
 
             <!-- PRODUCTOS -->
-            <Border Grid.Column="1" Background="{StaticResource VanillaBrush}" BorderBrush="#D8C2AF" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,8,0">
+            <Border Grid.Column="1" Background="{StaticResource VanillaBrush}" BorderBrush="#D8C2AF" BorderThickness="1" CornerRadius="8" Padding="10">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="3,2,3,8">
-                            <!-- IMAGEN PRODUCTOS -->
                             <Image Source="/Resources/image/icono-producto.png" Width="25" Height="25" Stretch="Uniform" Margin="0,0,7,0"/>
                             <TextBlock Text="PRODUCTOS" FontSize="18" FontWeight="Bold" Foreground="{StaticResource CinnamonBrush}"/>
                         </StackPanel>
                         <TextBox x:Name="txtBuscarProducto" ToolTip="Buscar producto" TextChanged="txtBuscarProducto_TextChanged"/>
                         <DockPanel Margin="3,3,3,8">
                             <TextBlock Text="Filtrar por categoría:" VerticalAlignment="Center"/>
-                            <ComboBox x:Name="cmbFiltroCategoria" Width="190" HorizontalAlignment="Right" SelectionChanged="cmbFiltroCategoria_SelectionChanged"/>
+                            <ComboBox x:Name="cmbFiltroCategoria" Width="220" HorizontalAlignment="Right"
+                                      DisplayMemberPath="Name" SelectedValuePath="Id"
+                                      SelectionChanged="cmbFiltroCategoria_SelectionChanged"/>
                         </DockPanel>
                     </StackPanel>
 
@@ -122,7 +122,7 @@
                         </Button>
                     </StackPanel>
 
-                    <DataGrid x:Name="dgProductos" SelectionChanged="dgProductos_SelectionChanged">
+                    <DataGrid x:Name="dgProductos">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="2*"/>
                             <DataGridTextColumn Header="Precio" Binding="{Binding Price, StringFormat={}{0:N2} €}" Width="*"/>
@@ -131,76 +131,6 @@
                             <DataGridCheckBoxColumn Header="Disponible" Binding="{Binding Available}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                </DockPanel>
-            </Border>
-
-            <!-- FORMULARIO DE PRODUCTO -->
-            <Border Grid.Column="2" Background="{StaticResource VanillaBrush}" BorderBrush="#D8C2AF" BorderThickness="1" CornerRadius="8" Padding="12">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" VerticalAlignment="Center" Margin="3,2,3,14">
-                        <!-- IMAGEN FORMULARIO -->
-                        <Image Source="/Resources/image/icono-formulario.png" Width="25" Height="25" Stretch="Uniform" Margin="0,0,7,0"/>
-                        <TextBlock Text="FORMULARIO DE PRODUCTO" FontSize="18" FontWeight="Bold" Foreground="{StaticResource CinnamonBrush}"/>
-                    </StackPanel>
-
-                    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                        <Separator Margin="0,5,0,8"/>
-                        <UniformGrid Columns="3">
-                            <Button Background="{StaticResource SageBrush}" Foreground="White" Click="btnGuardarProducto_Click">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Image Source="/Resources/image/icono-guardar.png" Width="17" Height="17" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Guardar"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Click="btnLimpiar_Click">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Image Source="/Resources/image/icono-limpiar.png" Width="17" Height="17" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Limpiar"/>
-                                </StackPanel>
-                            </Button>
-                            <Button Background="#F4DAD7" Click="btnEliminarProducto_Click">
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Image Source="/Resources/image/icono-eliminar.png"                   Width="17" Height="17" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Eliminar"/>
-                                </StackPanel>
-                            </Button>
-                        </UniformGrid>
-                    </StackPanel>
-
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <Grid Margin="3">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="105"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-
-                            <TextBlock Grid.Row="0" Text="Nombre:" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="txtNombre"/>
-
-                            <TextBlock Grid.Row="1" Text="Descripción:" VerticalAlignment="Top" Margin="0,10,0,0"/>
-                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="txtDescripcion" Height="100" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"/>
-
-                            <TextBlock Grid.Row="2" Text="Precio (€):" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="txtPrecio"/>
-
-                            <TextBlock Grid.Row="3" Text="Stock:" VerticalAlignment="Center"/>
-                            <TextBox Grid.Row="3" Grid.Column="1" x:Name="txtStock"/>
-
-                            <TextBlock Grid.Row="4" Text="Categoría:" VerticalAlignment="Center"/>
-                            <ComboBox Grid.Row="4" Grid.Column="1" x:Name="cmbCategoriaProducto" DisplayMemberPath="Name" SelectedValuePath="Id"/>
-
-                            <TextBlock Grid.Row="5" Text="Disponible:" VerticalAlignment="Center"/>
-                            <CheckBox Grid.Row="5" Grid.Column="1" x:Name="chkDisponible" Content="Sí, está disponible" IsChecked="True" VerticalAlignment="Center" Margin="8"/>
-                        </Grid>
-                    </ScrollViewer>
                 </DockPanel>
             </Border>
         </Grid>

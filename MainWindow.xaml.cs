@@ -1,14 +1,15 @@
-﻿using System.Globalization;
-using System.Windows;
-using System.Windows.Controls;
+﻿using Microsoft.Data.Sqlite;
 using Proyecto_Final_UD2_KarolSerranoMartín.Data;
 using Proyecto_Final_UD2_KarolSerranoMartín.Models;
+using System.Windows;
+using System.Windows.Controls;
 
 namespace Proyecto_Final_UD2_KarolSerranoMartín;
 
 public partial class MainWindow : Window
 {
-    private int _selectedProductId;
+    // Evita que los eventos de los controles se disparen mientras se recargan las listas
+    private bool _cargando;
 
     public MainWindow()
     {
@@ -16,313 +17,250 @@ public partial class MainWindow : Window
 
         try
         {
+            // Crear la BD si no existe y cargar los datos iniciales en pantalla
             Database.Initialize();
-            LoadCategories();
-            LoadProducts();
-            ClearProductForm();
+            CargarListaCategorias();
+            CargarFiltroCategorias();
+            CargarProductos();
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"No se pudo iniciar la base de datos.\n\n{ex.Message}",
-                "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"No se pudo abrir la base de datos: {ex.Message}", "Error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
-    private void LoadCategories()
+    // ───────────── CARGA DE DATOS ─────────────
+
+    // Lista de categorías de la izquierda (con búsqueda por nombre)
+    private void CargarListaCategorias()
     {
-        var selectedId = (lstCategorias.SelectedItem as Category)?.Id;
-        var categories = Database.GetCategories(txtBuscarCategoria.Text);
+        var seleccionada = lstCategorias.SelectedValue;
 
-        lstCategorias.ItemsSource = categories;
-        if (selectedId.HasValue)
-            lstCategorias.SelectedItem = categories.FirstOrDefault(c => c.Id == selectedId.Value);
-
-        var filterId = (cmbFiltroCategoria.SelectedValue as int?);
-        var allCategories = Database.GetCategories();
-        var filterItems = new List<Category> { new() { Id = 0, Name = "Todas las categorías" } };
-        filterItems.AddRange(allCategories);
-
-        cmbFiltroCategoria.ItemsSource = filterItems;
-        cmbFiltroCategoria.DisplayMemberPath = "Name";
-        cmbFiltroCategoria.SelectedValuePath = "Id";
-        cmbFiltroCategoria.SelectedValue = filterId ?? 0;
-
-        cmbCategoriaProducto.ItemsSource = allCategories;
-        cmbCategoriaProducto.DisplayMemberPath = "Name";
-        cmbCategoriaProducto.SelectedValuePath = "Id";
+        _cargando = true;
+        lstCategorias.ItemsSource = Database.GetCategories(txtBuscarCategoria.Text.Trim());
+        lstCategorias.SelectedValue = seleccionada;
+        _cargando = false;
     }
 
-    private void LoadProducts()
+    // Desplegable de filtro: "Todas las categorías" + las categorías de la BD
+    private void CargarFiltroCategorias()
     {
-        int? categoryId = null;
-        if (cmbFiltroCategoria.SelectedValue is int id && id > 0)
-            categoryId = id;
+        var filtroActual = ObtenerCategoriaFiltro() ?? 0;
 
-        // Si se selecciona una categoría en el panel izquierdo, también se aplica al listado.
-        if (lstCategorias.SelectedItem is Category selectedCategory)
-            categoryId = selectedCategory.Id;
-
-        dgProductos.ItemsSource = Database.GetProducts(txtBuscarProducto.Text, categoryId);
+        _cargando = true;
+        var categorias = Database.GetCategories();
+        categorias.Insert(0, new Category { Id = 0, Name = "Todas las categorías", Description = "" });
+        cmbFiltroCategoria.ItemsSource = categorias;
+        cmbFiltroCategoria.SelectedValue = filtroActual;
+        if (cmbFiltroCategoria.SelectedItem is null)
+            cmbFiltroCategoria.SelectedIndex = 0;
+        _cargando = false;
     }
+
+    // Cargar productos filtrados por texto de búsqueda y categoría seleccionada
+    private void CargarProductos()
+    {
+        dgProductos.ItemsSource = Database.GetProducts(txtBuscarProducto.Text.Trim(), ObtenerCategoriaFiltro());
+    }
+
+    // Devuelve el Id de la categoría del filtro, o null si está en "Todas las categorías"
+    private int? ObtenerCategoriaFiltro()
+    {
+        return cmbFiltroCategoria.SelectedValue is int id && id != 0 ? id : null;
+    }
+
+    // ───────────── BÚSQUEDA Y FILTROS ─────────────
 
     private void txtBuscarCategoria_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (IsLoaded) LoadCategories();
+        if (_cargando) return;
+        CargarListaCategorias();
     }
 
     private void txtBuscarProducto_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (IsLoaded) LoadProducts();
+        if (_cargando) return;
+        CargarProductos();
     }
 
-    private void cmbFiltroCategoria_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (IsLoaded)
-        {
-            lstCategorias.SelectedItem = null;
-            LoadProducts();
-        }
-    }
-
+    // Al elegir una categoría en la lista, se filtran los productos por ella
     private void lstCategorias_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (IsLoaded) LoadProducts();
+        if (_cargando || lstCategorias.SelectedItem is not Category categoria) return;
+
+        _cargando = true;
+        cmbFiltroCategoria.SelectedValue = categoria.Id;
+        _cargando = false;
+
+        CargarProductos();
     }
 
-    private void dgProductos_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    // Al cambiar el desplegable, se sincroniza la lista y se recargan los productos
+    private void cmbFiltroCategoria_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (dgProductos.SelectedItem is Product product)
-            ShowProduct(product);
+        if (_cargando) return;
+
+        _cargando = true;
+        lstCategorias.SelectedValue = ObtenerCategoriaFiltro();
+        _cargando = false;
+
+        CargarProductos();
     }
 
-    private void ShowProduct(Product product)
-    {
-        _selectedProductId = product.Id;
-        txtNombre.Text = product.Name;
-        txtDescripcion.Text = product.Description;
-        txtPrecio.Text = product.Price.ToString("0.00", CultureInfo.CurrentCulture);
-        txtStock.Text = product.Stock.ToString();
-        cmbCategoriaProducto.SelectedValue = product.CategoryId;
-        chkDisponible.IsChecked = product.Available;
-    }
-
-    private void ClearProductForm()
-    {
-        _selectedProductId = 0;
-        txtNombre.Clear();
-        txtDescripcion.Clear();
-        txtPrecio.Clear();
-        txtStock.Text = "0";
-        chkDisponible.IsChecked = true;
-        if (cmbCategoriaProducto.Items.Count > 0)
-            cmbCategoriaProducto.SelectedIndex = 0;
-        dgProductos.SelectedItem = null;
-        txtNombre.Focus();
-    }
-
-    private void btnNuevoProducto_Click(object sender, RoutedEventArgs e) => ClearProductForm();
-    private void btnLimpiar_Click(object sender, RoutedEventArgs e) => ClearProductForm();
-
-    private void btnEditarProducto_Click(object sender, RoutedEventArgs e)
-    {
-        if (dgProductos.SelectedItem is Product product)
-            ShowProduct(product);
-        else
-            MessageBox.Show("Selecciona primero un producto de la lista.",
-                "Editar producto", MessageBoxButton.OK, MessageBoxImage.Information);
-    }
-
-    private void btnGuardarProducto_Click(object sender, RoutedEventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(txtNombre.Text))
-        {
-            MessageBox.Show("Escribe el nombre del producto.", "Validación",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            txtNombre.Focus();
-            return;
-        }
-
-        if (!decimal.TryParse(txtPrecio.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var price)
-            || price < 0)
-        {
-            MessageBox.Show("Introduce un precio válido y no negativo.", "Validación",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            txtPrecio.Focus();
-            return;
-        }
-
-        if (!int.TryParse(txtStock.Text, out var stock) || stock < 0)
-        {
-            MessageBox.Show("El stock debe ser un número entero igual o superior a cero.",
-                "Validación", MessageBoxButton.OK, MessageBoxImage.Warning);
-            txtStock.Focus();
-            return;
-        }
-
-        if (cmbCategoriaProducto.SelectedValue is not int categoryId)
-        {
-            MessageBox.Show("Selecciona una categoría.", "Validación",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        try
-        {
-            Database.SaveProduct(new Product
-            {
-                Id = _selectedProductId,
-                Name = txtNombre.Text.Trim(),
-                Description = txtDescripcion.Text.Trim(),
-                Price = price,
-                Stock = stock,
-                Available = chkDisponible.IsChecked == true,
-                CategoryId = categoryId
-            });
-
-            LoadProducts();
-            ClearProductForm();
-            MessageBox.Show("El producto se ha guardado correctamente.", "Guardado",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"No se pudo guardar el producto.\n{ex.Message}",
-                "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-    }
-
-    private void btnEliminarProducto_Click(object sender, RoutedEventArgs e)
-    {
-        if (_selectedProductId == 0)
-        {
-            MessageBox.Show("Selecciona un producto para eliminar.", "Eliminar",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        var answer = MessageBox.Show("¿Seguro que deseas eliminar este producto?",
-            "Confirmar eliminación", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-
-        if (answer == MessageBoxResult.Yes)
-        {
-            Database.DeleteProduct(_selectedProductId);
-            LoadProducts();
-            ClearProductForm();
-        }
-    }
+    // ───────────── CATEGORÍAS (CRUD) ─────────────
 
     private void btnNuevaCategoria_Click(object sender, RoutedEventArgs e)
     {
-        var name = AskForText("Nueva categoría", "Nombre de la categoría:");
-        if (name is null) return;
-
-        try
-        {
-            Database.SaveCategory(new Category { Name = name.Trim(), Description = "" });
-            LoadCategories();
-            LoadProducts();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"No se pudo guardar la categoría.\n{ex.Message}",
-                "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        AbrirVentanaCategoria(null);
     }
 
     private void btnEditarCategoria_Click(object sender, RoutedEventArgs e)
     {
-        if (lstCategorias.SelectedItem is not Category category)
+        if (lstCategorias.SelectedItem is not Category seleccionada)
         {
-            MessageBox.Show("Selecciona una categoría para editar.", "Editar categoría",
+            MessageBox.Show("Selecciona una categoría de la lista.", "Editar categoría",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        AbrirVentanaCategoria(seleccionada);
+    }
 
-        var name = AskForText("Editar categoría", "Nombre de la categoría:", category.Name);
-        if (name is null) return;
+    // Abre la ventana emergente de categoría (nueva si categoria es null) y guarda el resultado
+    private void AbrirVentanaCategoria(Category? categoria)
+    {
+        var ventana = new CategoriaWindow(categoria) { Owner = this };
+        if (ventana.ShowDialog() != true) return;
 
         try
         {
-            category.Name = name.Trim();
-            Database.SaveCategory(category);
-            LoadCategories();
-            LoadProducts();
+            Database.SaveCategory(ventana.Categoria);
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
+        {
+            // Código 19 = restricción incumplida (el nombre es UNIQUE)
+            MessageBox.Show("Ya existe una categoría con ese nombre.", "Categoría duplicada",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"No se pudo actualizar la categoría.\n{ex.Message}",
-                "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"No se pudo guardar la categoría: {ex.Message}", "Error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
         }
+
+        CargarListaCategorias();
+        CargarFiltroCategorias();
+        CargarProductos();
     }
 
     private void btnEliminarCategoria_Click(object sender, RoutedEventArgs e)
     {
-        if (lstCategorias.SelectedItem is not Category category)
+        if (lstCategorias.SelectedItem is not Category seleccionada)
         {
-            MessageBox.Show("Selecciona una categoría para eliminar.", "Eliminar categoría",
+            MessageBox.Show("Selecciona una categoría de la lista.", "Eliminar categoría",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var answer = MessageBox.Show(
-            $"¿Seguro que deseas eliminar la categoría «{category.Name}»?\nNo se puede eliminar si tiene productos asociados.",
-            "Confirmar eliminación", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-
-        if (answer != MessageBoxResult.Yes) return;
+        var respuesta = MessageBox.Show($"¿Eliminar la categoría \"{seleccionada.Name}\"?", "Confirmar eliminación",
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (respuesta != MessageBoxResult.Yes) return;
 
         try
         {
-            Database.DeleteCategory(category.Id);
-            LoadCategories();
-            LoadProducts();
+            Database.DeleteCategory(seleccionada.Id);
         }
-        catch (Exception)
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
         {
-            MessageBox.Show("No se puede eliminar esta categoría porque tiene productos asociados. "
-                + "Mueve o elimina primero esos productos.", "Categoría en uso",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
+            // La clave foránea (ON DELETE RESTRICT) impide borrar categorías con productos
+            MessageBox.Show("No se puede eliminar una categoría que tiene productos.\nElimina o cambia antes sus productos.",
+                "Categoría con productos", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
         }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"No se pudo eliminar la categoría: {ex.Message}", "Error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        CargarListaCategorias();
+        CargarFiltroCategorias();
+        CargarProductos();
     }
 
-    private static string? AskForText(string title, string prompt, string initialValue = "")
+    // ───────────── PRODUCTOS (CRUD) ─────────────
+
+    private void btnNuevoProducto_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 390,
-            Height = 175,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            ResizeMode = ResizeMode.NoResize,
-            Owner = Application.Current.MainWindow,
-            Background = System.Windows.Media.Brushes.White
-        };
+        AbrirVentanaProducto(null);
+    }
 
-        var panel = new StackPanel { Margin = new Thickness(14) };
-        panel.Children.Add(new TextBlock { Text = prompt, Margin = new Thickness(3) });
-        var input = new TextBox { Text = initialValue, Margin = new Thickness(3) };
-        panel.Children.Add(input);
+    private void btnEditarProducto_Click(object sender, RoutedEventArgs e)
+    {
+        if (dgProductos.SelectedItem is not Product seleccionado)
+        {
+            MessageBox.Show("Selecciona un producto de la tabla.", "Editar producto",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        AbrirVentanaProducto(seleccionado);
+    }
 
-        var buttons = new StackPanel
+    // Abre la ventana emergente de producto (nuevo si producto es null) y guarda el resultado
+    private void AbrirVentanaProducto(Product? producto)
+    {
+        var categorias = Database.GetCategories();
+        if (categorias.Count == 0)
         {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right
-        };
-        var ok = new Button { Content = "Aceptar", Width = 90, IsDefault = true };
-        var cancel = new Button { Content = "Cancelar", Width = 90, IsCancel = true };
-        ok.Click += (_, _) =>
+            MessageBox.Show("Crea primero una categoría para poder añadir productos.", "Sin categorías",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var ventana = new ProductoWindow(categorias, producto) { Owner = this };
+        if (ventana.ShowDialog() != true) return;
+
+        try
         {
-            if (string.IsNullOrWhiteSpace(input.Text))
-            {
-                MessageBox.Show("El nombre no puede estar vacío.", title,
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-            dialog.DialogResult = true;
-        };
-        buttons.Children.Add(ok);
-        buttons.Children.Add(cancel);
-        panel.Children.Add(buttons);
-        dialog.Content = panel;
-        return dialog.ShowDialog() == true ? input.Text : null;
+            Database.SaveProduct(ventana.Producto);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"No se pudo guardar el producto: {ex.Message}", "Error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        CargarProductos();
+    }
+
+    private void btnEliminarProducto_Click(object sender, RoutedEventArgs e)
+    {
+        if (dgProductos.SelectedItem is not Product seleccionado)
+        {
+            MessageBox.Show("Selecciona un producto de la tabla.", "Eliminar producto",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var respuesta = MessageBox.Show($"¿Eliminar el producto \"{seleccionado.Name}\"?", "Confirmar eliminación",
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (respuesta != MessageBoxResult.Yes) return;
+
+        try
+        {
+            Database.DeleteProduct(seleccionado.Id);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"No se pudo eliminar el producto: {ex.Message}", "Error",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        CargarProductos();
     }
 }
