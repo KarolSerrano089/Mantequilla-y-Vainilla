@@ -94,10 +94,12 @@ tienda.db        Base de datos SQLite
 **Editar producto (CRUD – Actualizar)**
 
 ![Editar producto](Capturas/editar-producto.png)
+![Resultado de edición](Capturas/resultado-editar.png)
 
 **Eliminar producto (CRUD – Borrar)**
 
 ![Eliminar producto](Capturas/eliminar-producto.png)
+![Confirmación de borrado](Capturas/resultado-eliminar.png)
 
 **Filtro por categoría y búsqueda**
 
