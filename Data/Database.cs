@@ -6,17 +6,15 @@ namespace Proyecto_Final_UD2_KarolSerranoMartín.Data;
 
 public static class Database
 {
-    private static readonly string Folder =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                     "Proyecto_Final_UD2_KarolSerranoMartín");
+    // La BD (tienda.db) se copia junto al .exe 
+    private static readonly string DbPath =
+        Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tienda.db");
 
-    private static readonly string DbPath = Path.Combine(Folder, "tienda.db");
     private static string ConnectionString => $"Data Source={DbPath};Foreign Keys=True";
 
+    // Crea las tablas si no existen e inserta datos de ejemplo la primera vez
     public static void Initialize()
     {
-        Directory.CreateDirectory(Folder);
-
         using var connection = new SqliteConnection(ConnectionString);
         connection.Open();
 
@@ -46,6 +44,7 @@ public static class Database
             command.ExecuteNonQuery();
         }
 
+        // Solo se insertan datos de ejemplo si la tabla de categorías está vacía
         using var count = connection.CreateCommand();
         count.CommandText = "SELECT COUNT(*) FROM Categorias;";
         var categoryCount = Convert.ToInt32(count.ExecuteScalar());
@@ -76,6 +75,7 @@ public static class Database
         }
     }
 
+    // Obtener categorías filtradas por nombre
     public static List<Category> GetCategories(string search = "")
     {
         var result = new List<Category>();
@@ -103,6 +103,7 @@ public static class Database
         return result;
     }
 
+    // Obtener productos filtrados por nombre y, opcionalmente, por categoría seleccionada
     public static List<Product> GetProducts(string search = "", int? categoryId = null)
     {
         var result = new List<Product>();
@@ -139,6 +140,7 @@ public static class Database
         return result;
     }
 
+    // Insertar nueva categoría (Id = 0) o actualizar una existente
     public static void SaveCategory(Category category)
     {
         using var connection = new SqliteConnection(ConnectionString);
@@ -167,6 +169,7 @@ public static class Database
         command.ExecuteNonQuery();
     }
 
+    // Eliminar categoría (falla si tiene productos asociados por ON DELETE RESTRICT)
     public static void DeleteCategory(int id)
     {
         using var connection = new SqliteConnection(ConnectionString);
@@ -177,6 +180,7 @@ public static class Database
         command.ExecuteNonQuery();
     }
 
+    // Insertar nuevo producto (Id = 0) o actualizar uno existente
     public static void SaveProduct(Product product)
     {
         using var connection = new SqliteConnection(ConnectionString);
@@ -212,6 +216,7 @@ public static class Database
         command.ExecuteNonQuery();
     }
 
+    // Eliminar producto por Id
     public static void DeleteProduct(int id)
     {
         using var connection = new SqliteConnection(ConnectionString);

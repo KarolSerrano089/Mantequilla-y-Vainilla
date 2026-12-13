@@ -37,4 +37,9 @@
 	  <Resource Include="Resources\image\icono-producto.png" />
 	  <Resource Include="Resources\image\logo.png" />
 	</ItemGroup>
+	<ItemGroup>
+	  <None Update="tienda.db">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </None>
+	</ItemGroup>
 </Project>
